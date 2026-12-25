@@ -6,6 +6,7 @@ import { useAnswerStatsQuery, useProgressForLevelQuery } from "@/hooks";
 import { readStoredInputMode, readStoredQuestionDirection, readStoredQuestionScope, writeStoredInputMode, writeStoredQuestionDirection, writeStoredQuestionScope, queryKeys, apiClient } from "@/lib";
 import { AdaptiveDifficultySuggestion, HintType, QuestionDirection, QuizScope, QuizInputMode, type AnswerResponse, type DifficultyLevel, type HintResponse, type ProgressResponse, type QuestionResponse, type SkipResponse, type UnlockedAchievement, type UserAnswerStatsResponse } from "@/lib";
 import { useI18n } from "@/components/I18nProvider";
+import { toErrorMessage } from "@/lib/utils";
 
 type QuizError = string | null;
 
@@ -64,11 +65,6 @@ type CachedQuizSessionState = CachedQuizCardState & {
   questionDirection: QuestionDirection;
   questionScope: QuizScope;
 };
-
-function toErrorMessage(cause: unknown, fallback: string): string {
-  if (cause instanceof Error) return cause.message;
-  return fallback;
-}
 
 function isMissingActiveQuestionError(cause: unknown): boolean {
   if (!(cause instanceof Error)) return false;
@@ -288,72 +284,70 @@ export function useQuiz(token: string, allowReverseMode: boolean = true): UseQui
     [answerResult, question?.inputMode, skipResult, wrongSelections],
   );
 
-const submitAnswer = useCallback(async () => {
-  if (!question || !selectedOption || skipResult) return;
-  if (answerResult?.answerRevealed) return;
-
-  setError(null);
-
-  try {
-    const res = await submitAnswerMutation.mutateAsync({ questionId: question.questionId, selectedOption });
-    setAnswerResult(res);
-    setLiveInsightPoints(res.updatedInsightPoints);
-    setDifficultySuggestion(res.difficultySuggestion);
-    if (res.unlockedAchievements?.length) setUnlockedAchievements((prev) => [...prev, ...res.unlockedAchievements]);
-
-    if (res.canRetry) {
-      setWrongSelections(res.wrongSelections);
-      setSelectedOptionState(null);
-    }
-  } catch (cause) {
+  const handleQuestionActionError = useCallback(async (cause: unknown) => {
     if (isMissingActiveQuestionError(cause)) {
       await loadQuestion(difficulty, inputModeRef.current, questionDirectionRef.current, questionScopeRef.current);
+
       return;
     }
+
     setError(toErrorMessage(cause, t('common_unexpected_error')));
-  }
-}, [answerResult?.answerRevealed, difficulty, loadQuestion, question, selectedOption, skipResult, submitAnswerMutation, t]);
+  }, [difficulty, loadQuestion, t]);
 
-const skipQuestion = useCallback(async () => {
-  if (!question) return;
+  const submitAnswer = useCallback(async () => {
+    if (!question || !selectedOption || skipResult) return;
+    if (answerResult?.answerRevealed) return;
 
-  setError(null);
+    setError(null);
 
-  try {
-    const res = await skipQuestionMutation.mutateAsync({ questionId: question.questionId });
-    setSkipResult(res);
-    setLiveInsightPoints(res.updatedInsightPoints);
-    if (res.unlockedAchievements?.length) setUnlockedAchievements((prev) => [...prev, ...res.unlockedAchievements]);
-  } catch (cause) {
-    if (isMissingActiveQuestionError(cause)) {
-      await loadQuestion(difficulty, inputModeRef.current, questionDirectionRef.current, questionScopeRef.current);
-      return;
+    try {
+      const res = await submitAnswerMutation.mutateAsync({ questionId: question.questionId, selectedOption });
+      setAnswerResult(res);
+      setLiveInsightPoints(res.updatedInsightPoints);
+      setDifficultySuggestion(res.difficultySuggestion);
+      if (res.unlockedAchievements?.length) setUnlockedAchievements((prev) => [...prev, ...res.unlockedAchievements]);
+
+      if (res.canRetry) {
+        setWrongSelections(res.wrongSelections);
+        setSelectedOptionState(null);
+      }
+    } catch (cause) {
+      await handleQuestionActionError(cause);
     }
-    setError(toErrorMessage(cause, t('common_unexpected_error')));
-  }
-}, [difficulty, loadQuestion, question, skipQuestionMutation, t]);
+  }, [answerResult?.answerRevealed, handleQuestionActionError, question, selectedOption, skipResult, submitAnswerMutation]);
 
-const useHint = useCallback(async () => {
-  if (!question || skipResult || answerResult?.answerRevealed) return;
+  const skipQuestion = useCallback(async () => {
+    if (!question) return;
 
-  setError(null);
+    setError(null);
 
-  try {
-    const res = await hintMutation.mutateAsync({ questionId: question.questionId });
-    setHintResult(res);
-    setLiveInsightPoints(res.updatedInsightPoints);
-    if (res.type === HintType.REMOVE_OPTION) {
-      setQuestion({ ...question, options: res.remainingOptions });
-      if (selectedOption && !res.remainingOptions.includes(selectedOption)) setSelectedOptionState(null);
+    try {
+      const res = await skipQuestionMutation.mutateAsync({ questionId: question.questionId });
+      setSkipResult(res);
+      setLiveInsightPoints(res.updatedInsightPoints);
+      if (res.unlockedAchievements?.length) setUnlockedAchievements((prev) => [...prev, ...res.unlockedAchievements]);
+    } catch (cause) {
+      await handleQuestionActionError(cause);
     }
-  } catch (cause) {
-    if (isMissingActiveQuestionError(cause)) {
-      await loadQuestion(difficulty, inputModeRef.current, questionDirectionRef.current, questionScopeRef.current);
-      return;
+  }, [handleQuestionActionError, question, skipQuestionMutation]);
+
+  const useHint = useCallback(async () => {
+    if (!question || skipResult || answerResult?.answerRevealed) return;
+
+    setError(null);
+
+    try {
+      const res = await hintMutation.mutateAsync({ questionId: question.questionId });
+      setHintResult(res);
+      setLiveInsightPoints(res.updatedInsightPoints);
+      if (res.type === HintType.REMOVE_OPTION) {
+        setQuestion({ ...question, options: res.remainingOptions });
+        if (selectedOption && !res.remainingOptions.includes(selectedOption)) setSelectedOptionState(null);
+      }
+    } catch (cause) {
+      await handleQuestionActionError(cause);
     }
-    setError(toErrorMessage(cause, t('common_unexpected_error')));
-  }
-}, [answerResult?.answerRevealed, difficulty, hintMutation, loadQuestion, question, selectedOption, skipResult, t]);
+  }, [answerResult?.answerRevealed, handleQuestionActionError, hintMutation, question, selectedOption, skipResult]);
 
   const nextQuestion = useCallback(async () => {
     await loadQuestion(difficulty, inputMode, questionDirection, questionScope);

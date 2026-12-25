@@ -4,10 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/toast";
 import { useI18n } from "@/components/I18nProvider";
 import  { apiClient, type AdminGame, type CreateGamePayload, type UpdateGamePayload } from "@/lib";
-
-function toErrorMessage(cause: unknown, fallback: string): string {
-  return cause instanceof Error ? cause.message : fallback;
-}
+import { toErrorMessage } from "@/lib/utils";
 
 export function useAdminGames(token: string, enabled: boolean) {
   const { t } = useI18n();
@@ -20,24 +17,27 @@ export function useAdminGames(token: string, enabled: boolean) {
     enabled,
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: gamesKey });
+  const notifyAfterMutation = (successKey: "admin_games_saved" | "admin_games_deleted") => ({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: gamesKey });
+      toast.success(t(successKey));
+    },
+    onError: (cause: unknown) => toast.error(toErrorMessage(cause, t("common_unexpected_error"))),
+  });
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateGamePayload) => apiClient.createAdminGame(payload, token),
-    onSuccess: async () => { await invalidate(); toast.success(t("admin_games_saved")); },
-    onError: (cause) => toast.error(toErrorMessage(cause, t("common_unexpected_error"))),
+    ...notifyAfterMutation("admin_games_saved"),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ slug, payload }: { slug: string; payload: UpdateGamePayload }) => apiClient.updateAdminGame(slug, payload, token),
-    onSuccess: async () => { await invalidate(); toast.success(t("admin_games_saved")); },
-    onError: (cause) => toast.error(toErrorMessage(cause, t("common_unexpected_error"))),
+    ...notifyAfterMutation("admin_games_saved"),
   });
 
   const removeMutation = useMutation({
     mutationFn: (slug: string) => apiClient.removeAdminGame(slug, token),
-    onSuccess: async () => { await invalidate(); toast.success(t("admin_games_deleted")); },
-    onError: (cause) => toast.error(toErrorMessage(cause, t("common_unexpected_error"))),
+    ...notifyAfterMutation("admin_games_deleted"),
   });
 
   return {

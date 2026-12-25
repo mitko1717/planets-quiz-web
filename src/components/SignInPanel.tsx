@@ -64,6 +64,25 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
 const APPLE_CLIENT_ID = process.env.NEXT_PUBLIC_APPLE_CLIENT_ID?.trim() ?? "";
 const APPLE_REDIRECT_URI = process.env.NEXT_PUBLIC_APPLE_REDIRECT_URI?.trim() ?? "";
 
+function SignInHeader({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-green/15 text-accent-green">
+        <UserIcon className="h-4 w-4" />
+      </span>
+      <h2 className="min-w-0 flex-1 text-base font-semibold text-ink-100">{title}</h2>
+    </div>
+  );
+}
+
+function AuthStateLine({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="mt-3 rounded-xl bg-base-700/40 px-3 py-2 text-sm text-ink-300">
+      {label}: <span className="font-semibold text-ink-100">{value}</span>
+    </p>
+  );
+}
+
 export function SignInPanel() {
   const { t } = useI18n();
   const { authMode, linkWithGoogle, linkWithApple, isAdmin } = useAuthContext();
@@ -174,16 +193,9 @@ export function SignInPanel() {
   if (isTelegram) {
     return (
       <section className="w-full rounded-2xl bg-base-800/60 p-3 ring-1 ring-inset ring-base-600/40 sm:p-4">
-<div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-green/15 text-accent-green">
-            <UserIcon className="h-4 w-4" />
-          </span>
-          <h2 className="min-w-0 flex-1 text-base font-semibold text-ink-100">{t("auth_signin_section_title")}</h2>
-        </div>
+        <SignInHeader title={t("auth_signin_section_title")} />
         <BodyText>{t("auth_telegram_identity_active")}</BodyText>
-        <p className="mt-3 rounded-xl bg-base-700/40 px-3 py-2 text-sm text-ink-300">
-          {t("auth_current_state")}: <span className="font-semibold text-ink-100">{authStateLabel}</span>
-        </p>
+        <AuthStateLine label={t("auth_current_state")} value={authStateLabel} />
         <p className="mt-3 text-sm text-ink-300">{t("auth_telegram_external_hidden")}</p>
       </section>
     );
@@ -204,17 +216,10 @@ export function SignInPanel() {
         onError={() => setAppleScriptError(true)}
       />
 
-<div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-green/15 text-accent-green">
-          <UserIcon className="h-4 w-4" />
-        </span>
-        <h2 className="min-w-0 flex-1 text-base font-semibold text-ink-100">{t("auth_signin_section_title")}</h2>
-      </div>
+      <SignInHeader title={t("auth_signin_section_title")} />
       <BodyText>{t("auth_signin_section_desc")}</BodyText>
 
-      <p className="mt-3 rounded-xl bg-base-700/40 px-3 py-2 text-sm text-ink-300">
-        {t("auth_current_state")}: <span className="font-semibold text-ink-100">{authStateLabel}</span>
-      </p>
+      <AuthStateLine label={t("auth_current_state")} value={authStateLabel} />
 
       {isGuest ? (
         <div className="mt-4 space-y-3">

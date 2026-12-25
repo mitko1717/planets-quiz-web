@@ -1,19 +1,8 @@
+import { normalizeEnvUrl } from "./env-url";
+
 const BASE_URL_RAW = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function normalizeBaseUrl(value: string | undefined): string {
-  const trimmed = (value ?? "").trim();
-  if (!trimmed) return "";
-
-  const unquoted =
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-      ? trimmed.slice(1, -1).trim()
-      : trimmed;
-
-  return unquoted.replace(/\/$/, "");
-}
-
-const BASE_URL = normalizeBaseUrl(BASE_URL_RAW);
+const BASE_URL = normalizeEnvUrl(BASE_URL_RAW);
 
 function isLocalBrowserHost(): boolean {
   if (typeof window === "undefined") return false;

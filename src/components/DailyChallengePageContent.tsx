@@ -18,11 +18,7 @@ import { useProfileQuery, useNetworkStatus, useReferralLink } from "@/hooks";
 import { parsePromptToken, topicConfig, TranslationKey, Topic, type DailyChallengeAnswerResponse, type UnlockedAchievement, shareViaTelegram } from "@/lib";
 import { MoreGamesSection } from "./MoreGamesSection";
 import { AchievementUnlockedModal } from "@/components/AchievementUnlockedModal";
-
-function toErrorMessage(cause: unknown, fallback: string): string {
-  if (cause instanceof Error) return cause.message;
-  return fallback;
-}
+import { toErrorMessage } from "@/lib/utils";
 
 export function DailyChallengePageContent() {
   const { token, authMode, username, setPreferredLanguage } = useAuthContext();

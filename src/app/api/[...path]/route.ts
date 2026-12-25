@@ -1,22 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeEnvUrl } from "@/lib/env-url";
 
 export const dynamic = "force-dynamic";
 
-function normalizeBackendUrl(value: string | undefined): string {
-  const trimmed = (value ?? "").trim();
-  if (!trimmed || trimmed === "/api") return "";
-
-  const unquoted =
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-      ? trimmed.slice(1, -1).trim()
-      : trimmed;
-
-  return unquoted === "/api" ? "" : unquoted.replace(/\/$/, "");
-}
-
 function resolveBackendUrl(): string {
-  return normalizeBackendUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
+  const backendUrl = normalizeEnvUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
+
+  return backendUrl === "/api" ? "" : backendUrl;
 }
 
 function buildTargetUrl(request: NextRequest, path: string[]): string {

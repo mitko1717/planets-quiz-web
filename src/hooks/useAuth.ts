@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient, topicConfig, type AuthMode, resolveReferralContext, queryKeys } from "@/lib";
 import { useI18n } from "@/providers/I18nProvider";
+import { toErrorMessage } from "@/lib/utils";
 
 const DEVICE_ID_KEY = `${topicConfig.slug}-device-id`;
 const AUTH_SESSION_KEY = `${topicConfig.slug}-auth-session`;
@@ -60,11 +61,6 @@ function getStoredDeviceId(): string | null {
   if (typeof window === "undefined") return null;
   const existingId = localStorage.getItem(DEVICE_ID_KEY);
   return existingId?.trim() ? existingId : null;
-}
-
-function toErrorMessage(cause: unknown, fallback: string): string {
-  if (cause instanceof Error) return cause.message;
-  return fallback;
 }
 
 function readReferralContext(activeToken?: string | null): { invitedBy: string | null; refCode?: string } {

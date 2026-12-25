@@ -7,11 +7,7 @@ import { queryKeys, apiClient } from "@/lib";
 import type { AdminGameplayConfigSchemaResponse, AdminQuizConfigResponse, AdminUserStatsDetailsResponse, AdminUsersStatsResponse } from "@/lib";
 import { useI18n } from "@/components/I18nProvider";
 import { useNetworkStatus } from "@/hooks";
-
-function toErrorMessage(cause: unknown, fallback: string): string {
-  if (cause instanceof Error) return cause.message;
-  return fallback;
-}
+import { toErrorMessage } from "@/lib/utils";
 
 export function useAdminPanel(token: string, enabled: boolean, pageSize = 5) {
   const { t } = useI18n();
